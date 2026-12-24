@@ -123,18 +123,18 @@
   function dates() { swap($('d'), () => { const r = ready(); $('d').textContent = r ? r.short : 'Vă spunem la telefon'; }); }
   dates();
   $('order').addEventListener('input', (e) => { if (rules[e.target.id] && e.target.getAttribute('aria-invalid') === 'true') mark(e.target.id); });
-  /* the order goes to the farm's Google form, the same one as on the first site */
-  const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSeLNkzlvHEj5VMUZwdmYEZM8ym0iiio1dLeukFqw2c7WhkxTQ/formResponse', send = $('order').querySelector('[type=submit]');
-  const deliver = (n, day) => fetch(FORM, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ 'entry.541428418': $('nume').value.trim(), 'entry.761923636': $('tel').value.trim(), 'entry.1313018834': $('loc').value.trim(), 'entry.1536322433': W[w].name, 'entry.1492684964': n, 'entry.525062109': day }) });
+  /* the order goes to the farm's Google form "Comenzi pui"; each entry number is one of its questions */
+  const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSe40QRbKwyclLM1Q36gdPV2orK3nT6Qc-xIhICv6gp4gBkfmQ/formResponse', send = $('order').querySelector('[type=submit]');
+  const deliver = (n) => fetch(FORM, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ 'entry.2090575500': $('nume').value.trim(), 'entry.1760751672': $('tel').value.trim(), 'entry.882310339': $('loc').value.trim(), 'entry.2124864754': W[w].name, 'entry.578841771': n }) });
   $('order').addEventListener('submit', async (e) => {
     e.preventDefault(); if (send.disabled) return; const bad = Object.keys(rules).filter((k) => !mark(k));
     swap($('st'), () => { $('st').textContent = bad.length ? (bad.length === 1 ? 'Un câmp de completat.' : bad.length + ' câmpuri de completat.') : ''; });
     if (bad.length) { $(bad[0]).focus(); return; }
-    const n = count(), s = n * W[w].lei, r = ready(), day = r ? r.code : 'se stabilește la telefon';
+    const n = count(), s = n * W[w].lei, r = ready();
     $('sum').textContent = `${$('nume').value.trim()}: ${pui(n)} de ${W[w].name}, ${lei(s)}, ${r ? 'aproximativ pe ' + r.long : 'ziua v-o spunem la telefon'}. Telefon ${$('tel').value.trim()}, ${$('loc').value.trim()}.`;
     $('av').hidden = w !== 2; $('av').textContent = 'Avans de plătit: ' + lei(s / 10) + ' (10%).';
     send.disabled = true; swap($('st'), () => { $('st').textContent = 'Se trimite…'; });
-    try { await deliver(n, day); } catch (err) { swap($('st'), () => { $('st').textContent = 'Comanda nu s-a trimis. Verificați internetul și încercați din nou, sau sunați la 069 132 335.'; }); return; } finally { send.disabled = false; }
+    try { await deliver(n); } catch (err) { swap($('st'), () => { $('st').textContent = 'Comanda nu s-a trimis. Verificați internetul și încercați din nou, sau sunați la 069 132 335.'; }); return; } finally { send.disabled = false; }
     swap($('st'), () => { $('st').textContent = ''; }); turn(() => { $('order').hidden = true; $('done').hidden = false; $('done').focus({ preventScroll: true }); $('done').scrollIntoView({ block: 'nearest', behavior: 'instant' }); });
   });
   $('again').onclick = () => turn(() => { $('done').hidden = true; $('order').hidden = false; q.focus({ preventScroll: true }); $('comanda').scrollIntoView({ behavior: 'instant' }); });
