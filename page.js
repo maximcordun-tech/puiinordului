@@ -15,12 +15,29 @@
   /* root: document, so the margins also count when the page sits inside a frame */
   const watch = (els, fn, o) => { const cb = (es) => es.forEach((e) => fn(e, io)); let io; try { io = new IntersectionObserver(cb, { root: document, ...o }); } catch (e) { io = new IntersectionObserver(cb, o); } els.forEach((el) => io.observe(el)); return io; };
   const drawn = (el) => Promise.all([...(el.matches('img') ? [el] : el.querySelectorAll('img'))].map((i) => { i.loading = 'eager'; return i.decode().catch(() => {}); }));
+  /* words arrive softly and always whole, close behind one another, so a fast reader never waits; afterwards the text is plain again */
+  const TEXT = 'h1, h2, h3, p, .price b, .t', LINE = TEXT + ', .btn, ol > li';
+  const plain = (els) => els.forEach((s) => { const p = s.parentNode; if (p) { s.replaceWith(s.textContent); p.normalize(); } });
+  function arrive(el, late = 0, step = 50) {
+    if (reduce || !el.animate) return; plain([...el.querySelectorAll('.w')]);
+    const all = [], runs = [], live = el.closest('[aria-live]'); live?.setAttribute('aria-busy', 'true');
+    [el, ...el.querySelectorAll(LINE)].filter((t) => t.matches(LINE) && !t.closest('form, [hidden]')).forEach((t, k) => {
+      const at = late + Math.min(k, 5) * 75, time = { duration: 760, easing: 'ease', fill: 'backwards' };
+      /* a button and the number of a step come whole, in their turn */
+      if (!t.matches(TEXT)) { t.animate([{ opacity: 0 }, { opacity: 1 }], { ...time, delay: at, ...(t.matches('li') && { pseudoElement: '::before' }) }); return; }
+      const walk = document.createTreeWalker(t, NodeFilter.SHOW_TEXT), nodes = [], own = []; while (walk.nextNode()) if (walk.currentNode.data.trim() && !walk.currentNode.parentElement.closest('.btn, .w')) nodes.push(walk.currentNode);
+      nodes.forEach((n) => { const f = document.createDocumentFragment(); n.data.split(/(\s+)/).filter(Boolean).forEach((x) => { if (!x.trim()) { f.append(x); return; } const s = document.createElement('span'); s.className = 'w'; s.textContent = x; f.append(s); own.push(s); }); n.replaceWith(f); });
+      const gap = Math.min(step, 380 / own.length); all.push(...own);
+      own.forEach((s, i) => runs.push(s.animate([{ opacity: 0, transform: 'translateY(min(.3em, 12px))' }, { opacity: 1, transform: 'none' }], { ...time, delay: at + i * gap }).finished));
+    });
+    Promise.allSettled(runs).then(() => { plain(all); live?.removeAttribute('aria-busy'); });
+  }
   const jobs = new Map();
-  function swap(el, write) { /* old words fade out, new ones fade in, all together */
+  function swap(el, write, text) { /* old words fade out together, new ones fade in; running text comes word by word */
     if (reduce || !met || !el.animate) { write(); return; }
     if (jobs.has(el)) { jobs.set(el, write); return; } jobs.set(el, write);
-    const out = el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], { duration: 120, easing: 'ease', fill: 'forwards' });
-    out.finished.then(() => { jobs.get(el)(); jobs.delete(el); el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease' }); out.cancel(); });
+    const out = el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], { duration: text ? 180 : 120, easing: 'ease', fill: 'forwards' });
+    out.finished.then(() => { jobs.get(el)(); jobs.delete(el); if (text) arrive(el); else el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease' }); out.cancel(); });
   }
   const turn = (fn) => { if (reduce || !document.startViewTransition) fn(); else document.startViewTransition(fn); };
   let met = false;
@@ -32,7 +49,7 @@
   const isOpen = (m) => now.month >= m && now.month <= 10;
   function signup(m) {
     if (isOpen(m)) return 'Înscrierile sunt deschise acum, până în octombrie.';
-    return 'Înscrierile se deschid pe 1 ' + MON[m - 1] + ', ' + until(m) + '.';
+    return 'Înscrierile încep pe 1 ' + MON[m - 1] + ', ' + until(m) + '.';
   }
   function until(m) { const y = now.month < m ? now.year : now.year + 1; return 'peste ' + zile(Math.round((Date.UTC(y, m - 1, 1) - Date.UTC(now.year, now.month - 1, now.day)) / 864e5)); }
 
@@ -47,7 +64,7 @@
   /* ------------------------------------------------ the year: a bed of grass stands in the months when sign-up is open */
   {
     const day = new Date(Date.UTC(now.year, now.month, 0)).getUTCDate(), at = ((now.month - 1) + (now.day - 0.5) / day) / 12;
-    const bed = (t, p, a, b, inside) => `<div class="bed"><div><h3>${t}</h3><p>${p}</p></div><div class="track"><div class="up turf" style="--a:${a - 1};--b:${b}">${inside}</div></div></div>`;
+    const bed = (t, p, a, b, inside) => `<div class="bed"><div class="soft"><h3>${t}</h3><p>${p}</p></div><div class="track"><div class="up turf" style="--a:${a - 1};--b:${b}">${inside}</div></div></div>`;
     $('beds').innerHTML = `<div class="months" aria-hidden="true">${MON.map((m) => `<span>${m.slice(0, 3)}</span>`).join('')}</div>`
       + W.map((x, i) => bed(x.name, signup(x.open), x.open, 10, `<img src="img/pui-${i}2.webp" alt="" style="width:${[62, 72, 84][i]}px" width="340" height="400">`)).join('')
       + `<div class="today${at < 0.5 ? ' lft' : ''}" style="--t:${at}"><b>azi, ${now.day} ${MON[now.month - 1]}</b></div>`
@@ -72,7 +89,7 @@
     ['pick-hero', 'pick-order'].forEach((g) => $(g).style.setProperty('--i', i));
     $('hero-' + W[i].id).checked = $('com-' + W[i].id).checked = true;
     const write = () => { $('hp').textContent = W[w].lei; $('hu').innerHTML = `un pui de <span class="nb">${W[w].name}</span>`; $('hs').textContent = signup(W[w].open); }, about = () => { $('wn').textContent = W[w].name; $('wt').innerHTML = W[w].why; };
-    if (changed && !quiet) { swap($('price'), write); swap($('why'), about); look(); if (scene) scene.weigh(i); } else if (!changed) { write(); about(); }
+    if (changed && !quiet) { swap($('price'), write, true); swap($('why'), about, true); look(); if (scene) scene.weigh(i); } else if (!changed) { write(); about(); }
     if (changed) { dates(); room(); }
     total();
   }
@@ -126,10 +143,10 @@
   /* what the form says about the chosen weight and date, and whether the order can be sent */
   function room() {
     const l = days(), r = ready(), shut = !isOpen(W[w].open), k = shut || !r ? 0 : r.full;
-    if (shut) $('w-n').firstChild.textContent = `Înscrierile la ${W[w].name} se deschid pe 1 ${MON[W[w].open - 1]}, ${until(W[w].open)}. Până atunci comanda nu se poate trimite.`;
+    if (shut) $('w-n').firstChild.textContent = `Înscrierile la ${W[w].name} încep pe 1 ${MON[W[w].open - 1]}, ${until(W[w].open)}. Până atunci comanda nu se poate trimite.`;
     if (k) $('d-n').firstChild.textContent = k === 1 ? `Puii pentru ${r.short} s-au terminat, dar vă putem înscrie din refuzuri: când cineva renunță, vă sunăm.` : `Puii pentru ${r.short} s-au terminat, și cei din refuzuri. ${l.length > 1 ? 'Alegeți altă dată sau sunați' : 'Sunați'} la 069 132 335.`;
     $('w-n').classList.toggle('on', shut); $('d-n').classList.toggle('on', k > 0); $('d').querySelectorAll('small').forEach((s, i) => { s.textContent = shut ? '' : ['', 'din refuzuri', 'terminați'][l[i] ? l[i].full : 0]; });
-    send.disabled = shut || k === 2 || busy; send.textContent = shut ? 'Se deschide pe 1 ' + MON[W[w].open - 1] : ['Trimite comanda', 'Înscrie-mă din refuzuri', 'Puii s-au terminat'][k];
+    send.disabled = shut || k === 2 || busy; send.textContent = shut ? 'Înscrierile încep pe 1 ' + MON[W[w].open - 1] : ['Trimite comanda', 'Înscrie-mă din refuzuri', 'Puii s-au terminat'][k];
     return k;
   }
   function dates() {
@@ -162,20 +179,20 @@
   function feed() { const k = +$('kg').value; $('kgv').textContent = k; amounts.forEach((b, i) => { b.textContent = (k * MIX[i][1] / 100).toLocaleString('ro-RO', { maximumFractionDigits: 1 }) + ' kg'; }); }
   $('kg').addEventListener('input', feed); feed();
 
-  /* ------------------------------------------------ arrivals: the words of a block all at once, a picture only when it is fully loaded */
+  /* ------------------------------------------------ arrivals: the words of a block one close behind the other, a picture only when it is fully loaded */
   if (reduce || !('IntersectionObserver' in window)) root.classList.add('show');
   else {
     const seen = (then) => (e, io) => { if (e.isIntersecting) { io.unobserve(e.target); then(e.target); } }, show = (el) => el.classList.add('in');
-    watch(document.querySelectorAll('.soft'), seen(show));
+    watch(document.querySelectorAll('.soft'), seen((el) => { arrive(el); show(el); }));
     watch(document.querySelectorAll('.pic, .brood'), seen((el) => drawn(el).then(() => show(el))));
     watch([$('beds')], seen((el) => drawn(el).then(() => show(el))), { threshold: 0.3 });
   }
 
-  /* ------------------------------------------------ the opening: the film alone for a moment, then all the words over it at once */
+  /* ------------------------------------------------ the opening: the film alone for a moment, then the words over it */
   const film = $('film'), pause = $('pause'), still = $('still'); let stopped = reduce, opened; const opening = new Promise((r) => { opened = r; });
   still.decode().catch(() => {}).then(() => still.classList.add('in')); film.addEventListener('playing', () => film.classList.add('in'));
   function meet() {
-    if (met) return; met = true; root.classList.add('met'); setTimeout(opened, 900);
+    if (met) return; met = true; document.querySelectorAll('.words').forEach((e) => arrive(e, 120, 90)); root.classList.add('met'); setTimeout(opened, 900);
     /* the rest of the pictures come in quietly, long before anyone scrolls to them */
     setTimeout(() => { document.querySelectorAll('img[loading=lazy]').forEach((i) => { i.loading = 'eager'; }); for (let g = 0; g < 3; g++) for (let p = 0; p < 4; p++) new Image().src = `img/pui-${g}${p}.webp`; }, 1200);
   }
@@ -233,14 +250,14 @@
   function follow(to) { goal = Math.min(to, log.scrollHeight - log.clientHeight); if (reduce) { log.scrollTop = goal; return; } if (moving) return; moving = true; let y = log.scrollTop, was = performance.now(); (function step(t) { const dt = Math.min(48, Math.max(0, t - was)); was = t; y += (goal - y) * (1 - Math.exp(-dt / 130)); log.scrollTop = y; if (Math.abs(goal - y) > 0.6) requestAnimationFrame(step); else moving = false; })(was); }
   log.addEventListener('wheel', () => { goal = log.scrollTop; }, { passive: true });
   function mine(t) { const p = document.createElement('p'); p.className = 'me new'; p.textContent = t; log.append(p); follow(1e6); }
-  /* an answer: someone reads the question, types, then the bubble opens and the whole answer fades in together */
+  /* an answer: someone reads the question, types, then the bubble opens and the answer comes in, word by word */
   async function reply(t, quick) {
     await wait(quick ? 260 : 450); if (quick && asked) return;
     const dots = document.createElement('div'); dots.className = 'typing new'; dots.setAttribute('aria-hidden', 'true'); dots.innerHTML = '<i></i><i></i><i></i>'; if (!reduce) { log.append(dots); follow(1e6); }
     await wait(quick ? 800 : Math.min(1900, 800 + t.length * 6));
     const p = document.createElement('p'), s = document.createElement('span'); s.className = 't'; s.textContent = t; p.append(s);
     const a = dots.offsetWidth, b = dots.offsetHeight; if (dots.isConnected) dots.replaceWith(p); else log.append(p);
-    if (!reduce) { p.style.setProperty('--cr', Math.max(0, p.offsetWidth - a) + 'px'); p.style.setProperty('--cb', Math.max(0, p.offsetHeight - b) + 'px'); p.classList.add('open'); void p.offsetWidth; p.classList.add('full'); }
+    if (!reduce) { p.style.setProperty('--cr', Math.max(0, p.offsetWidth - a) + 'px'); p.style.setProperty('--cb', Math.max(0, p.offsetHeight - b) + 'px'); p.classList.add('open'); void p.offsetWidth; arrive(s, 160, 42); p.classList.add('full'); }
     follow(1e6); await wait(700);
   }
   function find(t) { const f = fold(t); let best = null, top = 0; FAQ.forEach((x) => { const s = (fold(x[0]) === f ? 99 : 0) + x[1].split(' ').reduce((a, k) => a + (f.includes(k) ? k.length : 0), 0); if (s > top) { top = s; best = x; } }); return best; }

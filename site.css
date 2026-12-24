@@ -31,8 +31,8 @@ a { color: inherit; text-underline-offset: .18em; text-decoration-thickness: 2px
 .btn:active { transform: scale(.97); } .btn:focus-visible { border-radius: var(--r); }
 @media (hover: hover) and (pointer: fine) { .btn:hover { background: var(--sun-2); } }
 
-/* nothing pops: a block's words come together, a picture only once it is whole */
-.js .soft { opacity: 0; transition: opacity 640ms ease; } .js .pic, .js .brood { opacity: 0; transition: opacity 900ms ease; }
+/* nothing pops: a block's words come close behind one another, never letter by letter, a picture only once it is whole */
+.js .soft { opacity: 0; transition: opacity 480ms ease; } .w { display: inline-block; } a .w { display: inline; } .js .pic, .js .brood { opacity: 0; transition: opacity 900ms ease; }
 .js .soft.in, .js .pic.in, .js .brood.in, .show .soft, .show .pic, .show .brood { opacity: 1; }
 
 /* the grass line that opens every green field */
@@ -44,7 +44,7 @@ a { color: inherit; text-underline-offset: .18em; text-decoration-thickness: 2px
 .film::after { content: ""; position: absolute; inset: 0; background: linear-gradient(78deg, color-mix(in srgb, var(--veil) 66%, transparent) 8%, color-mix(in srgb, var(--veil) 28%, transparent) 46%, transparent 66%); opacity: 0; transition: opacity 900ms ease; } .met .film::after { opacity: 1; }
 .film .wrap { position: relative; z-index: 2; height: 100%; display: grid; align-content: center; justify-items: start; gap: 22px; padding-bottom: calc(var(--nav) + 60px); padding-top: 24px; }
 .film h1 { max-width: 6.2em; } .film .lead { max-width: 25em; } .acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
-.words { transition: opacity 900ms ease; } .js .words { opacity: 0; } .js.met .words, .js.show .words { opacity: 1; }
+.words { transition: opacity 650ms ease; } .js .words { opacity: 0; } .js.met .words, .js.show .words { opacity: 1; }
 .pause { position: absolute; z-index: 2; right: var(--pad); bottom: calc(var(--nav) + 74px); min-height: 44px; padding: 8px 4px; border: 0; background: none; color: var(--white); cursor: pointer; text-decoration: underline; font-size: 1rem; }
 
 /* the menu is the ground: it closes the film as a strip of lawn, then stays at the top */
@@ -140,7 +140,7 @@ footer { background: var(--dark); color: var(--white); padding: 26px 0 40px; fon
 .chat[hidden] { display: none !important; opacity: 0; transform: translateY(18px) scale(.985); } @starting-style { .chat { opacity: 0; transform: translateY(18px) scale(.985); } }
 .chat header { position: relative; display: flex; align-items: center; justify-content: space-between; padding: 14px 10px 46px 22px; background: linear-gradient(var(--sky), var(--sky-2)); font-size: 1.3rem; } .chat header::after { content: ""; position: absolute; inset: auto 0 0; height: 40px; background: url(img/iarba.webp) repeat-x 0 0 / auto 62px; } .chat header b { font-weight: 800; letter-spacing: -.02em; } .chat header button { width: 46px; height: 46px; border: 0; background: none; display: grid; place-items: center; cursor: pointer; } .chat header svg { width: 22px; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
 .log { overflow-y: auto; overscroll-behavior: contain; padding: 18px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; scrollbar-color: var(--grass) transparent; } .log p { max-width: 88%; padding: 11px 16px; border-radius: 18px 18px 18px 5px; background: var(--sky-2); white-space: pre-line; font-size: 1.06rem; line-height: 1.45; } .log .me { align-self: flex-end; background: var(--soil); color: var(--white); border-radius: 18px 18px 5px 18px; }
-.log .new { animation: soft-in 320ms ease both; } @keyframes soft-in { from { opacity: 0; } } .log p.open { clip-path: inset(0 var(--cr) var(--cb) 0 round 18px 18px 18px 5px); } .log p.open .t { opacity: 0; } .log p.open.full { clip-path: inset(0 0 0 0 round 18px 18px 18px 5px); transition: clip-path 420ms var(--out); } .log p.open.full .t { opacity: 1; transition: opacity 520ms ease 160ms; }
+.log .new { animation: soft-in 320ms ease both; } @keyframes soft-in { from { opacity: 0; } } .log p.open { clip-path: inset(0 var(--cr) var(--cb) 0 round 18px 18px 18px 5px); } .log p.open .t { opacity: 0; } .log p.open.full { clip-path: inset(0 0 0 0 round 18px 18px 18px 5px); transition: clip-path 420ms var(--out); } .log p.open.full .t { opacity: 1; transition: opacity 240ms ease 120ms; }
 .typing { display: flex; gap: 6px; align-items: center; height: 46px; padding: 0 18px; background: var(--sky-2); border-radius: 18px 18px 18px 5px; } .typing i { width: 8px; height: 8px; border-radius: 50%; background: var(--ink); animation: peck 1150ms ease-in-out infinite; } .typing i:nth-child(2) { animation-delay: 150ms; } .typing i:nth-child(3) { animation-delay: 300ms; } @keyframes peck { 0%, 60%, 100% { opacity: .3; transform: none; } 30% { opacity: 1; transform: translateY(-4px); } }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 14px; transition: opacity 220ms ease; min-height: 58px; } .chips.busy { opacity: .35; pointer-events: none; } .chips button { min-height: 44px; padding: 8px 14px; border: 2px solid var(--ink); border-radius: var(--r); background: var(--white); font-weight: 600; font-size: 1rem; line-height: 1.15; cursor: pointer; text-align: left; }
 .chat form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 0 14px 14px; } .chat form input { min-height: 50px; width: 100%; border: 2px solid var(--ink); border-radius: var(--r); background: var(--white); padding: 8px 14px; } .chat form input::placeholder { color: var(--ink); opacity: .72; } .chat form .btn { min-height: 50px; padding: 8px 18px; }
@@ -178,5 +178,5 @@ footer { background: var(--dark); color: var(--white); padding: 26px 0 40px; fon
 @media (min-width: 901px) { .sheet { display: none !important; } }
 @media (max-height: 760px) and (min-width: 901px) { .price b { font-size: clamp(4rem, 17vh, 7.4rem); } .pick-zone { --q: clamp(2.2rem, 8vh, 3.6rem); --top: 18px; } .film h1 { font-size: clamp(3rem, 12vh, 6rem); } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; transition-delay: 0ms !important; } }
-.btn:disabled { opacity: .55; cursor: default; } .send .btn:disabled { opacity: 1; background: var(--sky-2); } .btn:disabled:active { transform: none; }
+.btn:disabled { opacity: .55; cursor: default; } .send .btn:disabled { opacity: 1; background: var(--sky-2); padding: 8px 10px; } .btn:disabled:active { transform: none; }
 @media (max-width: 700px) { .o .trio.dates::before { width: calc((100% - 10px) / var(--n)); } .o .trio.dates b { width: min-content; white-space: normal; text-align: center; } .o .trio.dates small { white-space: normal; } }
