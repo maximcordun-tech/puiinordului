@@ -3,10 +3,11 @@
   const $ = (id) => document.getElementById(id), root = document.documentElement;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const MON = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'];
+  /* open: the month in which sign-up opens; ready: the approximate day and month when the chicks can be taken */
   const W = [
-    { id: '500', name: '500-600g', lei: 46, open: 1, img: 'doi-pui', at: '50% 70%', alt: 'Doi pui galbeni pe pământ, în lumina soarelui', why: 'Au trecut de primele săptămâni, cele mai riscante. Cresc la voi, așa că știți ce au mâncat.' },
-    { id: '1kg', name: '1kg', lei: 50, open: 3, img: 'pui-pene', at: '50% 28%', alt: 'Pui de carne cu primele pene albe, pe rumeguș', why: 'O parte din creștere a <span class="nb">făcut-o</span> la noi, deci cer mai puțină hrană. Suportă frigul și vremea schimbătoare.' },
-    { id: '2kg', name: '2kg+', lei: 100, open: 5, img: 'pui-paie', at: '50% 16%', alt: 'Un pui mai mare, în picioare pe paie', why: 'Sunt gata aproape imediat. Nu trebuie coteț pregătit și nici hrană pentru săptămâni.' }
+    { id: '500', name: '500-600g', lei: 46, open: 1, ready: [30, 5], img: 'doi-pui', at: '50% 70%', alt: 'Doi pui galbeni pe pământ, în lumina soarelui', why: 'Au trecut de primele săptămâni, cele mai riscante. Cresc la voi, așa că știți ce au mâncat.' },
+    { id: '1kg', name: '1kg', lei: 50, open: 3, ready: [1, 7], img: 'pui-pene', at: '50% 28%', alt: 'Pui de carne cu primele pene albe, pe rumeguș', why: 'O parte din creștere a <span class="nb">făcut-o</span> la noi, deci cer mai puțină hrană. Suportă frigul și vremea schimbătoare.' },
+    { id: '2kg', name: '2kg+', lei: 100, open: 5, ready: [30, 9], img: 'pui-paie', at: '50% 16%', alt: 'Un pui mai mare, în picioare pe paie', why: 'Sunt gata aproape imediat. Nu trebuie coteț pregătit și nici hrană pentru săptămâni.' }
   ];
 
   /* ------------------------------------------------ nothing pops: helpers for everything that arrives, changes or leaves */
@@ -111,18 +112,15 @@
   $('fast').onclick = (e) => { const b = e.target.closest('[data-n]'); if (b) setN(+b.dataset.n); };
 
   /* ------------------------------------------------ the order form */
-  const d = $('d');
   const phone = (s) => { s = s.trim(); if (/[^\d\s+()\-.]/.test(s)) return false; let n = s.replace(/\D/g, ''); if (/^(\+|00)/.test(s)) { n = n.replace(/^00/, ''); return /^373\d{8}$/.test(n); } return /^373\d{8}$/.test(n) || /^0\d{8}$/.test(n); };
-  const rules = { q: () => count() > 0, d: () => d.value && d.value >= d.min && d.value <= d.max, loc: () => $('loc').value.trim(), nume: () => $('nume').value.trim(), tel: () => phone($('tel').value) };
+  const rules = { q: () => count() > 0, loc: () => $('loc').value.trim(), nume: () => $('nume').value.trim(), tel: () => phone($('tel').value) };
   const mark = (k) => { const ok = !!rules[k](); $(k + '-e').classList.toggle('on', !ok); $(k).setAttribute('aria-invalid', String(!ok)); if (ok) $(k).removeAttribute('aria-describedby'); else $(k).setAttribute('aria-describedby', k + '-e'); return ok; };
-  /* the first day to choose: today, or the month in which sign-up opens for the chosen weight, never before March */
-  function dates() {
-    const from = Math.max(3, W[w].open), y = now.month > 10 ? now.year + 1 : now.year, first = `${y}-${pad(from)}-01`, today = `${now.year}-${pad(now.month)}-${pad(now.day)}`;
-    d.min = today > first ? today : first; d.max = y + '-10-31';
-    const say = $('d-e').firstElementChild, text = () => { say.textContent = `Pentru ${W[w].name}, alegeți o dată din ${MON[from - 1]} până în octombrie.`; };
-    if ($('d-e').classList.contains('on')) swap(say, text); else text();
-    if (d.value) mark('d');
+  /* about when the chicks of the chosen weight are ready: nobody picks it, it follows the weight; once it has passed, the farm says the day on the phone */
+  function ready() {
+    const [day, m] = W[w].ready, y = now.month > 10 ? now.year + 1 : now.year;
+    return y === now.year && now.month * 100 + now.day > m * 100 + day ? null : { short: `${day} ${MON[m - 1]}`, long: `${day} ${MON[m - 1]} ${y}`, code: `${pad(day)}.${pad(m)}.${y}` };
   }
+  function dates() { swap($('d'), () => { const r = ready(); $('d').textContent = r ? r.short : 'Vă spunem la telefon'; }); }
   dates();
   $('order').addEventListener('input', (e) => { if (rules[e.target.id] && e.target.getAttribute('aria-invalid') === 'true') mark(e.target.id); });
   /* the order goes to the farm's Google form, the same one as on the first site */
@@ -132,8 +130,8 @@
     e.preventDefault(); if (send.disabled) return; const bad = Object.keys(rules).filter((k) => !mark(k));
     swap($('st'), () => { $('st').textContent = bad.length ? (bad.length === 1 ? 'Un câmp de completat.' : bad.length + ' câmpuri de completat.') : ''; });
     if (bad.length) { $(bad[0]).focus(); return; }
-    const n = count(), s = n * W[w].lei, day = d.value.split('-').reverse().join('.');
-    $('sum').textContent = `${$('nume').value.trim()}: ${pui(n)} de ${W[w].name}, ${lei(s)}, pe ${day}. Telefon ${$('tel').value.trim()}, ${$('loc').value.trim()}.`;
+    const n = count(), s = n * W[w].lei, r = ready(), day = r ? r.code : 'se stabilește la telefon';
+    $('sum').textContent = `${$('nume').value.trim()}: ${pui(n)} de ${W[w].name}, ${lei(s)}, ${r ? 'aproximativ pe ' + r.long : 'ziua v-o spunem la telefon'}. Telefon ${$('tel').value.trim()}, ${$('loc').value.trim()}.`;
     $('av').hidden = w !== 2; $('av').textContent = 'Avans de plătit: ' + lei(s / 10) + ' (10%).';
     send.disabled = true; swap($('st'), () => { $('st').textContent = 'Se trimite…'; });
     try { await deliver(n, day); } catch (err) { swap($('st'), () => { $('st').textContent = 'Comanda nu s-a trimis. Verificați internetul și încercați din nou, sau sunați la 069 132 335.'; }); return; } finally { send.disabled = false; }
@@ -204,7 +202,7 @@
     ['Cât costă puii?', 'pret cost lei tarif', 'Prețuri pentru puii Hubbard vii:\n500-600g: 46 lei bucata\n1kg: 50 lei bucata\n2kg+: 100 lei bucata\n\nDe exemplu, 10 pui de 1kg costă 500 lei. Pentru 2kg+ se plătește un avans de 10%.'],
     ['Ce program aveți?', 'program orar ora deschis veni', 'Vânzările sunt de la 7:00 la 19:00, în zilele stabilite (nu în fiecare zi), din martie până în octombrie. După comandă vă sunăm noi ca să vă spunem când să veniți.'],
     ['Unde vă aflați?', 'unde locatie adresa harta drum corjeuti', 'Ferma e în Corjeuți, raionul Briceni. Linkul spre hartă e mai jos pe pagină, la Contact. Dacă nu găsiți drumul, sunați la 069 132 335.'],
-    ['Când mă pot înscrie?', 'inscri sezon martie limitat anul', 'Puii sunt limitați, înscrieți-vă din timp:\n500-600g: după Anul Nou\n1kg: din martie\n2kg+: din mai\n\nPuii se ridică din martie până în octombrie, iar cei de 2kg+ din mai.'],
+    ['Când mă pot înscrie?', 'inscri sezon martie limitat anul data gata', 'Puii sunt limitați, înscrieți-vă din timp:\n500-600g: după Anul Nou\n1kg: din martie\n2kg+: din mai\n\nData aproximativă când îi luați:\n' + W.map((x) => `${x.name}: ${x.ready[0]} ${MON[x.ready[1] - 1]}`).join('\n') + '\n\nZiua exactă v-o spunem la telefon.'],
     ['Trebuie avans?', 'avans procent inainte', 'Avans doar pentru 2kg+: 10% din cost. Pentru 10 pui de 2kg+ (1000 lei), avansul e 100 lei. La 500-600g și 1kg plătiți totul la ridicare.'],
     ['Cum se plătește?', 'plat card numerar cash', 'În lei, cu numerar, sau cu cardul.'],
     ['Sunt vaccinați?', 'vaccin boli sanatos bolnav', 'Da. Toți puii sunt vaccinați cu toate vaccinurile, conform vârstei, înainte să fie vânduți.'],
