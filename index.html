@@ -37,10 +37,13 @@
     <a class="name" href="#sus">Pui Corjeuți</a>
     <div class="links"><a href="#pui">Greutăți</a><a href="#calendar">Înscrieri</a><a href="#cum">Cum comandați</a><a class="wide" href="#hrana">Hrană</a><a class="wide" href="#intrebari">Întrebări</a><a href="#contact">Contact</a></div>
     <a class="btn" href="#comanda">Comandă pui</a>
-    <button class="burger" id="burger" type="button" aria-expanded="false" aria-controls="sheet"><span id="bt">Meniu</span><i aria-hidden="true"></i></button>
+    <button class="burger" id="burger" type="button" aria-expanded="false" aria-controls="sheet">Meniu<i aria-hidden="true"></i></button>
   </div>
 </nav>
-<div class="sheet dark" id="sheet" hidden><a href="#pui">Greutăți</a><a href="#calendar">Înscrieri</a><a href="#cum">Cum comandați</a><a href="#hrana">Hrană</a><a href="#intrebari">Întrebări</a><a href="#contact">Contact</a><a class="btn" href="#comanda">Comandă pui</a></div>
+<div class="sheet dark" id="sheet" role="dialog" aria-modal="true" aria-label="Meniu" hidden>
+  <div class="top"><a class="name" href="#sus">Pui Corjeuți</a><button class="burger" id="sheet-x" type="button">Închide<i aria-hidden="true"></i></button></div>
+  <a class="btn" href="#comanda">Comandă pui</a><a href="#pui">Greutăți</a><a href="#calendar">Înscrieri</a><a href="#cum">Cum comandați</a><a href="#hrana">Hrană</a><a href="#intrebari">Întrebări</a><a href="#contact">Contact</a>
+</div>
 
 <main>
   <section class="pick-zone" id="pui" aria-labelledby="h-pui">

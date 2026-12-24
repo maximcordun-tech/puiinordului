@@ -44,11 +44,14 @@
   /* ------------------------------------------------ the year: a bed of grass stands in the months when sign-up is open */
   {
     const day = new Date(Date.UTC(now.year, now.month, 0)).getUTCDate(), at = ((now.month - 1) + (now.day - 0.5) / day) / 12;
-    const bed = (t, p, a, b, inside, take) => `<div class="bed${take ? ' take' : ''}"><div><h3>${t}</h3><p>${p}</p></div><div class="track"><div class="up${take ? '' : ' turf'}" style="--a:${a - 1};--b:${b}">${inside}</div></div></div>`;
-    $('beds').innerHTML = `<div class="months" aria-hidden="true">${MON.map((m) => `<span><i class="lg">${m.slice(0, 3)}</i><i class="sh">${m[0].toUpperCase()}</i></span>`).join('')}</div>`
+    const bed = (t, p, a, b, inside) => `<div class="bed"><div><h3>${t}</h3><p>${p}</p></div><div class="track"><div class="up turf" style="--a:${a - 1};--b:${b}">${inside}</div></div></div>`;
+    $('beds').innerHTML = `<div class="months" aria-hidden="true">${MON.map((m) => `<span>${m.slice(0, 3)}</span>`).join('')}</div>`
       + W.map((x, i) => bed(x.name, signup(x.open), x.open, 10, `<img src="img/pui-${i}2.webp" alt="" style="width:${[62, 72, 84][i]}px" width="340" height="400">`)).join('')
-      + bed('Luați puii', 'Din martie până în octombrie.', 3, 10, '<span>7:00-19:00, în zilele stabilite</span>', 1)
-      + `<div class="today${at < 0.5 ? ' lft' : ''}" style="--t:${at}"><b>azi, ${now.day} ${MON[now.month - 1]}</b></div>`;
+      + `<div class="today${at < 0.5 ? ' lft' : ''}" style="--t:${at}"><b>azi, ${now.day} ${MON[now.month - 1]}</b></div>`
+      /* the same year standing up, for phones: every month has its full name and its own line */
+      + `<div class="cal" aria-hidden="true">${W.map((x, i) => `<b class="wt" style="grid-column:${i + 2}">${x.name}</b>`).join('')}${MON.map((m, i) => `<span style="grid-row:${i + 3}">${m}</span>`).join('')}`
+      + W.map((x, i) => `<div class="col turf" style="grid-column:${i + 2};grid-row:${x.open + 2} / 13"><img src="img/pui-${i}2.webp" alt="" style="width:${[40, 46, 54][i]}px" width="340" height="400"></div>`).join('')
+      + `<div class="now" style="grid-row:${now.month + 2}"><b>azi, ${now.day} ${MON[now.month - 1]}</b></div></div>`;
   }
 
   /* ------------------------------------------------ the picked weight */
@@ -185,9 +188,11 @@
 
   /* ------------------------------------------------ menu, chat button, phone bar */
   const sheet = $('sheet'), burger = $('burger'), bar = $('bar');
-  const shut = () => { if (sheet.hidden) return; sheet.hidden = true; burger.setAttribute('aria-expanded', 'false'); $('bt').textContent = 'Meniu'; root.style.overflowY = ''; };
-  burger.onclick = () => { if (!sheet.hidden) { shut(); return; } sheet.hidden = false; burger.setAttribute('aria-expanded', 'true'); $('bt').textContent = 'Închide'; };
-  sheet.addEventListener('click', (e) => { if (e.target.closest('a')) shut(); }); addEventListener('keydown', (e) => { if (e.key === 'Escape') { shut(); close(); } });
+  const rest = [...document.body.children].filter((e) => e !== sheet && e.tagName !== 'SCRIPT');
+  const menu = (open) => { sheet.hidden = !open; rest.forEach((e) => { e.inert = open; }); root.style.overflowY = open ? 'hidden' : ''; burger.setAttribute('aria-expanded', String(open)); };
+  const shut = (back) => { if (sheet.hidden) return; menu(false); if (back) burger.focus({ preventScroll: true }); };
+  burger.onclick = () => { menu(true); $('sheet-x').focus({ preventScroll: true }); }; $('sheet-x').onclick = () => shut(true); matchMedia('(min-width: 901px)').addEventListener('change', () => shut());
+  sheet.addEventListener('click', (e) => { if (e.target.closest('a')) shut(); }); addEventListener('keydown', (e) => { if (e.key === 'Escape') { shut(true); close(); } });
   let past = false, atOrder = false, atPick = false, atAsk = false; const bars = () => { const on = past && !atOrder && !atPick && $('chat').hidden; bar.classList.toggle('up', on); $('fab').classList.toggle('up', on && !atAsk); };
   watch([$('film-top')], (e) => { past = !e.isIntersecting; bars(); }, { rootMargin: '-70px 0px 0px' });
   watch([$('comanda')], (e) => { atOrder = e.isIntersecting; bars(); }, { rootMargin: '-15% 0px -15% 0px' });
