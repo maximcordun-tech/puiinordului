@@ -107,6 +107,9 @@ a { color: inherit; text-underline-offset: .18em; text-decoration-thickness: 2px
 .soft-btn { min-height: 54px; border: 0; border-radius: var(--r); background: var(--sky-2); font-weight: 700; cursor: pointer; transition: background-color 180ms ease, transform 180ms var(--out); font-size: 1.05rem; padding: 6px; } .qty .soft-btn { font-size: 1.5rem; line-height: 1; } .soft-btn:active { transform: scale(.96); } .fast { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 @media (hover: hover) and (pointer: fine) { .soft-btn:hover { background: var(--sky); } }
 .when { display: flex; align-items: center; min-height: 54px; padding: 10px 16px; border-radius: var(--r); background: var(--sky-2); font-weight: 800; font-size: 1.3rem; line-height: 1.2; }
+/* the dates to pick from: as many equal parts as there are dates; the small words say when only refusals are left */
+#d { min-height: 66px; display: grid; } #d .when { min-height: 66px; } .o .trio.dates { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); } .o .trio.dates::before { width: calc((100% - 12px) / var(--n)); } .o .trio.dates small { display: block; width: 100%; text-align: center; font-size: .92rem; font-weight: 600; line-height: 1.2; } .o .trio.dates small:empty { display: none; } .dates b { font-weight: inherit; } .dates i { font-style: normal; white-space: nowrap; }
+.err.note { color: var(--ink); font-weight: 600; }
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; align-items: start; } .f { min-width: 0; }
 .err { display: grid; grid-template-rows: 0fr; visibility: hidden; opacity: 0; color: var(--alarm); font-weight: 600; font-size: 1rem; line-height: 1.35; transition: grid-template-rows 280ms var(--out), opacity 240ms ease, visibility 0s 280ms; } .err span { min-height: 0; overflow: hidden; } .err span::before { content: ""; display: block; height: 6px; } .err.on { grid-template-rows: 1fr; visibility: visible; opacity: 1; transition: grid-template-rows 280ms var(--out), opacity 320ms ease; }
 .send { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; } .send .btn { flex: 1 1 220px; min-height: 60px; font-size: 1.2rem; } .send p { font-weight: 600; } .send p:empty { display: none; }
@@ -175,4 +178,5 @@ footer { background: var(--dark); color: var(--white); padding: 26px 0 40px; fon
 @media (min-width: 901px) { .sheet { display: none !important; } }
 @media (max-height: 760px) and (min-width: 901px) { .price b { font-size: clamp(4rem, 17vh, 7.4rem); } .pick-zone { --q: clamp(2.2rem, 8vh, 3.6rem); --top: 18px; } .film h1 { font-size: clamp(3rem, 12vh, 6rem); } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; transition-delay: 0ms !important; } }
-.btn:disabled { opacity: .55; cursor: default; }
+.btn:disabled { opacity: .55; cursor: default; } .send .btn:disabled { opacity: 1; background: var(--sky-2); } .btn:disabled:active { transform: none; }
+@media (max-width: 700px) { .o .trio.dates::before { width: calc((100% - 10px) / var(--n)); } .o .trio.dates b { width: min-content; white-space: normal; text-align: center; } .o .trio.dates small { white-space: normal; } }

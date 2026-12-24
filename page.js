@@ -1,13 +1,14 @@
 /* Pui Corjeuți: one state (the picked weight) drives the chick on the lawn, the price, the photo and the order. */
 {
-  const $ = (id) => document.getElementById(id), root = document.documentElement;
+  const $ = (id) => document.getElementById(id), root = document.documentElement, send = $('order').querySelector('[type=submit]');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const MON = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'];
-  /* open: the month in which sign-up opens; ready: the approximate day and month when the chicks can be taken */
+  /* open: the month in which sign-up opens; dates: about when the chicks can be taken [day, month] or [first day, month, last day]; when there are several, the client picks one.
+     When a date fills up, a fourth word goes to it: [7, 3, 10, 'refuzuri'] writes people down in case someone gives up, [7, 3, 10, 'plin'] takes no more orders */
   const W = [
-    { id: '500', name: '500-600g', lei: 46, open: 1, ready: [30, 5], img: 'doi-pui', at: '50% 70%', alt: 'Doi pui galbeni pe pământ, în lumina soarelui', why: 'Au trecut de primele săptămâni, cele mai riscante. Cresc la voi, așa că știți ce au mâncat.' },
-    { id: '1kg', name: '1kg', lei: 50, open: 3, ready: [1, 7], img: 'pui-pene', at: '50% 28%', alt: 'Pui de carne cu primele pene albe, pe rumeguș', why: 'O parte din creștere a <span class="nb">făcut-o</span> la noi, deci cer mai puțină hrană. Suportă frigul și vremea schimbătoare.' },
-    { id: '2kg', name: '2kg+', lei: 100, open: 5, ready: [30, 9], img: 'pui-paie', at: '50% 16%', alt: 'Un pui mai mare, în picioare pe paie', why: 'Sunt gata aproape imediat. Nu trebuie coteț pregătit și nici hrană pentru săptămâni.' }
+    { id: '500', name: '500-600g', lei: 46, open: 1, dates: [[7, 3, 10], [7, 4, 10], [7, 5, 10]], img: 'doi-pui', at: '50% 70%', alt: 'Doi pui galbeni pe pământ, în lumina soarelui', why: 'Au trecut de primele săptămâni, cele mai riscante. Cresc la voi, așa că știți ce au mâncat.' },
+    { id: '1kg', name: '1kg', lei: 50, open: 3, dates: [[1, 7]], img: 'pui-pene', at: '50% 28%', alt: 'Pui de carne cu primele pene albe, pe rumeguș', why: 'O parte din creștere a <span class="nb">făcut-o</span> la noi, deci cer mai puțină hrană. Suportă frigul și vremea schimbătoare.' },
+    { id: '2kg', name: '2kg+', lei: 100, open: 5, dates: [[30, 9]], img: 'pui-paie', at: '50% 16%', alt: 'Un pui mai mare, în picioare pe paie', why: 'Sunt gata aproape imediat. Nu trebuie coteț pregătit și nici hrană pentru săptămâni.' }
   ];
 
   /* ------------------------------------------------ nothing pops: helpers for everything that arrives, changes or leaves */
@@ -28,11 +29,12 @@
   const now = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Chisinau', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date()).forEach((p) => { now[p.type] = +p.value; });
   const pad = (n) => String(n).padStart(2, '0');
   const zile = (n) => n === 1 ? 'o zi' : n + (n % 100 >= 1 && n % 100 <= 19 ? ' zile' : ' de zile');
+  const isOpen = (m) => now.month >= m && now.month <= 10;
   function signup(m) {
-    if (now.month >= m && now.month <= 10) return 'Înscrierile sunt deschise acum, până în octombrie.';
-    const y = now.month < m ? now.year : now.year + 1, left = Math.round((Date.UTC(y, m - 1, 1) - Date.UTC(now.year, now.month - 1, now.day)) / 864e5);
-    return 'Înscrierile se deschid pe 1 ' + MON[m - 1] + ', peste ' + zile(left) + '.';
+    if (isOpen(m)) return 'Înscrierile sunt deschise acum, până în octombrie.';
+    return 'Înscrierile se deschid pe 1 ' + MON[m - 1] + ', ' + until(m) + '.';
   }
+  function until(m) { const y = now.month < m ? now.year : now.year + 1; return 'peste ' + zile(Math.round((Date.UTC(y, m - 1, 1) - Date.UTC(now.year, now.month - 1, now.day)) / 864e5)); }
 
   /* ------------------------------------------------ what is drawn from the list */
   const radios = (g) => W.map((w, i) => `<label><input type="radio" name="${g}" id="${g}-${w.id}" value="${i}"${i ? '' : ' checked'}><span>${w.name}<small>${w.lei} lei</small></span></label>`).join('');
@@ -56,7 +58,7 @@
   }
 
   /* ------------------------------------------------ the picked weight */
-  let w = 0, scene = null;
+  let w = 0, day = 0, scene = null;
   const q = $('q');
   /* one wide photo: the new one fades in over the old one; a quick second choice waits its turn */
   const faces = [...$('wide').children]; let face = 0, turning = false;
@@ -67,14 +69,14 @@
   }
   function pick(i, quiet) {
     const changed = i !== w; w = i;
-    document.querySelectorAll('.trio').forEach((el) => el.style.setProperty('--i', i));
+    ['pick-hero', 'pick-order'].forEach((g) => $(g).style.setProperty('--i', i));
     $('hero-' + W[i].id).checked = $('com-' + W[i].id).checked = true;
     const write = () => { $('hp').textContent = W[w].lei; $('hu').innerHTML = `un pui de <span class="nb">${W[w].name}</span>`; $('hs').textContent = signup(W[w].open); }, about = () => { $('wn').textContent = W[w].name; $('wt').innerHTML = W[w].why; };
     if (changed && !quiet) { swap($('price'), write); swap($('why'), about); look(); if (scene) scene.weigh(i); } else if (!changed) { write(); about(); }
-    if (changed) dates();
+    if (changed) { dates(); room(); }
     total();
   }
-  document.addEventListener('change', (e) => { if (e.target.name === 'hero' || e.target.name === 'com') pick(+e.target.value); });
+  document.addEventListener('change', (e) => { if (e.target.name === 'hero' || e.target.name === 'com') pick(+e.target.value); if (e.target.name === 'zi') { day = +e.target.value; $('d').firstChild.style.setProperty('--i', day); room(); } });
   document.addEventListener('click', (e) => { const a = e.target.closest('[data-pick]'); if (a) pick(+a.dataset.pick); });
 
   /* ------------------------------------------------ the lawn: every chick you ask for stands on it, first in the crate, then around it */
@@ -115,26 +117,39 @@
   const phone = (s) => { s = s.trim(); if (/[^\d\s+()\-.]/.test(s)) return false; let n = s.replace(/\D/g, ''); if (/^(\+|00)/.test(s)) { n = n.replace(/^00/, ''); return /^373\d{8}$/.test(n); } return /^373\d{8}$/.test(n) || /^0\d{8}$/.test(n); };
   const rules = { q: () => count() > 0, loc: () => $('loc').value.trim(), nume: () => $('nume').value.trim(), tel: () => phone($('tel').value) };
   const mark = (k) => { const ok = !!rules[k](); $(k + '-e').classList.toggle('on', !ok); $(k).setAttribute('aria-invalid', String(!ok)); if (ok) $(k).removeAttribute('aria-describedby'); else $(k).setAttribute('aria-describedby', k + '-e'); return ok; };
-  /* about when the chicks of the chosen weight are ready: nobody picks it, it follows the weight; once it has passed, the farm says the day on the phone */
-  function ready() {
-    const [day, m] = W[w].ready, y = now.month > 10 ? now.year + 1 : now.year;
-    return y === now.year && now.month * 100 + now.day > m * 100 + day ? null : { short: `${day} ${MON[m - 1]}`, long: `${day} ${MON[m - 1]} ${y}`, code: `${pad(day)}.${pad(m)}.${y}` };
+  /* the dates still ahead for the chosen weight; once all have passed, the farm says the day on the phone */
+  const year = now.month > 10 ? now.year + 1 : now.year;
+  const dm = ([d, m, z]) => (z ? d + '-' + z : d) + ' ' + MON[m - 1], code = (d, m) => `${pad(d)}.${pad(m)}.${year}`;
+  const days = () => W[w].dates.filter(([d, m, z]) => year > now.year || now.month * 100 + now.day <= m * 100 + (z || d)).map((x) => ({ short: dm(x), long: dm(x) + ' ' + year, code: code(x[0], x[1]) + (x[2] ? ' - ' + code(x[2], x[1]) : ''), full: x[3] === 'plin' ? 2 : x[3] === 'refuzuri' ? 1 : 0 }));
+  const ready = () => days()[day] || null;
+  let busy = false;
+  /* what the form says about the chosen weight and date, and whether the order can be sent */
+  function room() {
+    const l = days(), r = ready(), shut = !isOpen(W[w].open), k = shut || !r ? 0 : r.full;
+    if (shut) $('w-n').firstChild.textContent = `Înscrierile la ${W[w].name} se deschid pe 1 ${MON[W[w].open - 1]}, ${until(W[w].open)}. Până atunci comanda nu se poate trimite.`;
+    if (k) $('d-n').firstChild.textContent = k === 1 ? `Puii pentru ${r.short} s-au terminat, dar vă putem înscrie din refuzuri: când cineva renunță, vă sunăm.` : `Puii pentru ${r.short} s-au terminat, și cei din refuzuri. ${l.length > 1 ? 'Alegeți altă dată sau sunați' : 'Sunați'} la 069 132 335.`;
+    $('w-n').classList.toggle('on', shut); $('d-n').classList.toggle('on', k > 0); $('d').querySelectorAll('small').forEach((s, i) => { s.textContent = shut ? '' : ['', 'din refuzuri', 'terminați'][l[i] ? l[i].full : 0]; });
+    send.disabled = shut || k === 2 || busy; send.textContent = shut ? 'Se deschide pe 1 ' + MON[W[w].open - 1] : ['Trimite comanda', 'Înscrie-mă din refuzuri', 'Puii s-au terminat'][k];
+    return k;
   }
-  function dates() { swap($('d'), () => { const r = ready(); $('d').textContent = r ? r.short : 'Vă spunem la telefon'; }); }
-  dates();
+  function dates() {
+    day = Math.max(0, days().findIndex((r) => r.full < 2));
+    swap($('d'), () => { const l = days(); $('d').innerHTML = l.length > 1 ? `<div class="trio dates" role="radiogroup" aria-labelledby="d-l" style="--n:${l.length};--i:${day}">${l.map((r, i) => `<label><input type="radio" name="zi" value="${i}"${i === day ? ' checked' : ''}><span><b>${r.short.replace(/^\S+/, '<i>$&</i>')}</b><small></small></span></label>`).join('')}</div>` : `<output class="when" aria-labelledby="d-l">${l.length ? l[0].short : 'Vă spunem la telefon'}</output>`; room(); });
+  }
   $('order').addEventListener('input', (e) => { if (rules[e.target.id] && e.target.getAttribute('aria-invalid') === 'true') mark(e.target.id); });
-  /* the order goes to the farm's Google form "Comenzi pui"; each entry number is one of its questions */
-  const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSe40QRbKwyclLM1Q36gdPV2orK3nT6Qc-xIhICv6gp4gBkfmQ/formResponse', send = $('order').querySelector('[type=submit]');
-  const deliver = (n) => fetch(FORM, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ 'entry.2090575500': $('nume').value.trim(), 'entry.1760751672': $('tel').value.trim(), 'entry.882310339': $('loc').value.trim(), 'entry.2124864754': W[w].name, 'entry.578841771': n }) });
+  /* the order goes to the farm's Google form "Comenzi pui"; each entry number is one of its questions. The date goes next to the weight, "500-600g, 07.03.2027 - 10.03.2027"; the column "Data" of the table takes it from there */
+  const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSe40QRbKwyclLM1Q36gdPV2orK3nT6Qc-xIhICv6gp4gBkfmQ/formResponse';
+  const deliver = (n, r) => fetch(FORM, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ 'entry.2090575500': $('nume').value.trim(), 'entry.1760751672': $('tel').value.trim(), 'entry.882310339': $('loc').value.trim(), 'entry.2124864754': W[w].name + (r ? ', ' + r.code : ''), 'entry.578841771': n }) });
   $('order').addEventListener('submit', async (e) => {
-    e.preventDefault(); if (send.disabled) return; const bad = Object.keys(rules).filter((k) => !mark(k));
+    e.preventDefault(); if (send.disabled || busy) return; const bad = Object.keys(rules).filter((k) => !mark(k));
     swap($('st'), () => { $('st').textContent = bad.length ? (bad.length === 1 ? 'Un câmp de completat.' : bad.length + ' câmpuri de completat.') : ''; });
     if (bad.length) { $(bad[0]).focus(); return; }
-    const n = count(), s = n * W[w].lei, r = ready();
+    const n = count(), s = n * W[w].lei, r = ready(), late = room();
+    $('done-h').textContent = late ? 'V-am înscris din refuzuri' : 'Comanda a fost trimisă'; $('done-p').textContent = late ? 'Dacă cineva renunță la pui, vă sunăm. Până atunci nu veniți după ei.' : 'Vă sunăm ca să vă spunem când să veniți. Vânzări de la 7:00 la 19:00.';
     $('sum').textContent = `${$('nume').value.trim()}: ${pui(n)} de ${W[w].name}, ${lei(s)}, ${r ? 'aproximativ pe ' + r.long : 'ziua v-o spunem la telefon'}. Telefon ${$('tel').value.trim()}, ${$('loc').value.trim()}.`;
-    $('av').hidden = w !== 2; $('av').textContent = 'Avans de plătit: ' + lei(s / 10) + ' (10%).';
-    send.disabled = true; swap($('st'), () => { $('st').textContent = 'Se trimite…'; });
-    try { await deliver(n); } catch (err) { swap($('st'), () => { $('st').textContent = 'Comanda nu s-a trimis. Verificați internetul și încercați din nou, sau sunați la 069 132 335.'; }); return; } finally { send.disabled = false; }
+    $('av').hidden = w !== 2 || late > 0; $('av').textContent = 'Avans de plătit: ' + lei(s / 10) + ' (10%).';
+    busy = send.disabled = true; swap($('st'), () => { $('st').textContent = 'Se trimite…'; });
+    try { await deliver(n, r); } catch (err) { swap($('st'), () => { $('st').textContent = 'Comanda nu s-a trimis. Verificați internetul și încercați din nou, sau sunați la 069 132 335.'; }); return; } finally { busy = false; room(); }
     swap($('st'), () => { $('st').textContent = ''; }); turn(() => { $('order').hidden = true; $('done').hidden = false; $('done').focus({ preventScroll: true }); $('done').scrollIntoView({ block: 'nearest', behavior: 'instant' }); });
   });
   $('again').onclick = () => turn(() => { $('done').hidden = true; $('order').hidden = false; q.focus({ preventScroll: true }); $('comanda').scrollIntoView({ behavior: 'instant' }); });
@@ -202,7 +217,7 @@
     ['Cât costă puii?', 'pret cost lei tarif', 'Prețuri pentru puii Hubbard vii:\n500-600g: 46 lei bucata\n1kg: 50 lei bucata\n2kg+: 100 lei bucata\n\nDe exemplu, 10 pui de 1kg costă 500 lei. Pentru 2kg+ se plătește un avans de 10%.'],
     ['Ce program aveți?', 'program orar ora deschis veni', 'Vânzările sunt de la 7:00 la 19:00, în zilele stabilite (nu în fiecare zi), din martie până în octombrie. După comandă vă sunăm noi ca să vă spunem când să veniți.'],
     ['Unde vă aflați?', 'unde locatie adresa harta drum corjeuti', 'Ferma e în Corjeuți, raionul Briceni. Linkul spre hartă e mai jos pe pagină, la Contact. Dacă nu găsiți drumul, sunați la 069 132 335.'],
-    ['Când mă pot înscrie?', 'inscri sezon martie limitat anul data gata', 'Puii sunt limitați, înscrieți-vă din timp:\n500-600g: după Anul Nou\n1kg: din martie\n2kg+: din mai\n\nData aproximativă când îi luați:\n' + W.map((x) => `${x.name}: ${x.ready[0]} ${MON[x.ready[1] - 1]}`).join('\n') + '\n\nZiua exactă v-o spunem la telefon.'],
+    ['Când mă pot înscrie?', 'inscri sezon martie limitat anul data gata', 'Puii sunt limitați, înscrieți-vă din timp:\n500-600g: după Anul Nou\n1kg: din martie\n2kg+: din mai\n\nData aproximativă când îi luați:\n' + W.map((x) => `${x.name}: ${x.dates.map(dm).join(', ').replace(/, ([^,]*)$/, ' sau $1')}`).join('\n') + '\n\nZiua exactă v-o spunem la telefon.'],
     ['Trebuie avans?', 'avans procent inainte', 'Avans doar pentru 2kg+: 10% din cost. Pentru 10 pui de 2kg+ (1000 lei), avansul e 100 lei. La 500-600g și 1kg plătiți totul la ridicare.'],
     ['Cum se plătește?', 'plat card numerar cash', 'În lei, cu numerar, sau cu cardul.'],
     ['Sunt vaccinați?', 'vaccin boli sanatos bolnav', 'Da. Toți puii sunt vaccinați cu toate vaccinurile, conform vârstei, înainte să fie vânduți.'],
@@ -244,5 +259,5 @@
   document.querySelectorAll('[data-chat]').forEach((b) => b.addEventListener('click', () => { from = b; chat.hidden = false; bars(); if (!greeted) { greeted = true; line = line.then(() => reply('Bună ziua! Ce vreți să știți despre pui?', true)).then(offer); } $('ask-q').focus({ preventScroll: true }); }));
   $('chat-x').onclick = close;
 
-  pick(0, true); window.puiReady = true;
+  pick(0, true); dates(); window.puiReady = true;
 }

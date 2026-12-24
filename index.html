@@ -112,19 +112,19 @@
       </div>
       <div class="panel soft">
         <form class="o" id="order" novalidate>
-          <fieldset><legend>Greutatea</legend><div class="trio" id="pick-order"></div></fieldset>
+          <fieldset><legend>Greutatea</legend><div class="trio" id="pick-order"></div><p class="err note" id="w-n" aria-live="polite"><span></span></p></fieldset>
           <div class="f"><label for="q">Câți pui vreți</label>
             <div class="count"><div class="qty"><button class="soft-btn" type="button" id="less" aria-label="Mai puțini pui">−</button><input id="q" type="number" min="1" step="1" inputmode="numeric" value="10"><button class="soft-btn" type="button" id="more" aria-label="Mai mulți pui">+</button></div><div class="fast" id="fast"></div></div>
             <p class="err" id="q-e"><span>Scrieți câți pui vreți, ca număr.</span></p></div>
+          <div class="f"><p class="lab" id="d-l">Data aproximativă</p><div id="d"></div><p class="err note" id="d-n" aria-live="polite"><span></span></p></div>
           <div class="two">
-            <div class="f"><p class="lab" id="d-l">Data aproximativă</p><output class="when" id="d" aria-labelledby="d-l">30 mai</output></div>
-            <div class="f"><label for="loc">Satul sau orașul</label><input id="loc" type="text" autocomplete="address-level2"><p class="err" id="loc-e"><span>Scrieți de unde sunteți.</span></p></div>
             <div class="f"><label for="nume">Numele și prenumele</label><input id="nume" type="text" autocomplete="name"><p class="err" id="nume-e"><span>Scrieți numele și prenumele.</span></p></div>
             <div class="f"><label for="tel">Telefon</label><input id="tel" type="tel" inputmode="tel" autocomplete="tel"><p class="err" id="tel-e"><span>Scrieți 9 cifre, de exemplu 069123456.</span></p></div>
           </div>
+          <div class="f"><label for="loc">Satul sau orașul</label><input id="loc" type="text" autocomplete="address-level2"><p class="err" id="loc-e"><span>Scrieți de unde sunteți.</span></p></div>
           <div class="send"><button class="btn" type="submit">Trimite comanda</button><p role="status" id="st"></p></div>
         </form>
-        <div class="done" id="done" tabindex="-1" hidden><h3>Comanda a fost trimisă</h3><p class="lead" id="sum"></p><p id="av"></p><p>Vă sunăm ca să vă spunem când să veniți. Vânzări de la 7:00 la 19:00.</p><button class="btn" type="button" id="again">Trimite altă comandă</button></div>
+        <div class="done" id="done" tabindex="-1" hidden><h3 id="done-h">Comanda a fost trimisă</h3><p class="lead" id="sum"></p><p id="av"></p><p id="done-p">Vă sunăm ca să vă spunem când să veniți. Vânzări de la 7:00 la 19:00.</p><button class="btn" type="button" id="again">Trimite altă comandă</button></div>
       </div>
     </div>
   </section>
